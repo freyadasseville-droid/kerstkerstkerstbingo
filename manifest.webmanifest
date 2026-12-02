@@ -1,0 +1,16 @@
+{
+  "name": "Kerstbingo",
+  "short_name": "Kerstbingo",
+  "description": "Kerstbingo voor een wandeling: foto's bij elk vakje en een PDF van alles",
+  "lang": "nl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#FBF8F1",
+  "theme_color": "#B8322A",
+  "icons": [
+    { "src": "icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

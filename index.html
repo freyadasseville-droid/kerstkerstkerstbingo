@@ -1,0 +1,681 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#FBF8F1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Kerstbingo">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<title>Kerstbingo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<script>(function(){var l=document.createElement('link');l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family=Fredoka:wght@600&family=Nunito:wght@600;800&display=swap';document.head.appendChild(l);})();</script>
+<style>
+  :root {
+    --red: #B8322A; --red-dark: #8f241e; --green: #1F5C3F; --green-dark: #164430;
+    --gold: #e8b84a; --cream: #FBF8F1; --ink: #1D2A22; --line: #d9ccb3; --blush: #F3E7E2;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; }
+  body {
+    font-family: Nunito, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    color: var(--ink);
+    background: var(--cream);
+    min-height: 100vh;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  header { text-align: center; padding: calc(18px + env(safe-area-inset-top)) 56px 0; position: relative; }
+  header h1 { margin: 0; font: 600 clamp(38px, 11vw, 54px)/1 Fredoka, ui-rounded, "Nunito", system-ui, sans-serif; color: var(--red); }
+  header p { margin: 6px 0 0; font-size: 15px; font-weight: 800; color: var(--green); min-height: 1.2em; }
+  #settingsBtn {
+    position: absolute; right: 10px; top: calc(10px + env(safe-area-inset-top));
+    width: 40px; height: 40px; border-radius: 50%; border: 0; font-size: 20px;
+    background: var(--blush); color: var(--ink); cursor: pointer;
+  }
+  main { max-width: 640px; margin: 0 auto; padding: 14px 12px 28px; }
+
+  .status { background: var(--blush); color: var(--ink); border-radius: 14px; padding: 10px 14px; margin-bottom: 12px; }
+  .status .row { display: flex; justify-content: space-between; gap: 8px; font-weight: 600; font-size: 15px; }
+  .bar { height: 8px; border-radius: 4px; background: rgba(0,0,0,.09); margin-top: 8px; overflow: hidden; }
+  .bar > i { display: block; height: 100%; width: 0; background: var(--green); transition: width .3s; }
+
+  #grid {
+    --n: 3; --cs: calc((min(100vw, 640px) - 24px - (var(--n) - 1) * 10px) / var(--n)); display: grid;
+    grid-template-columns: repeat(var(--n), 1fr);
+    gap: 10px;
+  }
+  .cell {
+    position: relative; aspect-ratio: 1; padding: 3px; overflow: hidden;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+    background: transparent; border: 2px dashed var(--green); border-radius: 14px; color: var(--ink);
+    font: inherit; cursor: pointer; text-align: center; min-width: 0;
+  }
+  .cell:active { transform: scale(.96); }
+  .cell .em { font-size: calc(var(--cs) * .36); line-height: 1; }
+  .cell .tx {
+    font-size: calc(var(--cs) * .125); font-weight: 800; line-height: 1.15; padding: 0 4px;
+    max-width: 100%; overflow-wrap: anywhere; hyphens: auto;
+    display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+  }
+  .cell.done { background: #e4f3e6; border: 2px solid var(--green); }
+  .cell.has-photo { background-size: cover; background-position: center; border: 2px solid var(--green); }
+  .cell.has-photo .em, .cell.has-photo .tx { display: none; }
+  .cell .lbl {
+    position: absolute; left: 0; right: 0; bottom: 0; padding: 8px 3px 3px; color: #fff;
+    background: linear-gradient(transparent, rgba(0,0,0,.7));
+    font-size: calc(var(--cs) * .105); font-weight: 800; line-height: 1.15;
+    overflow: hidden; white-space: nowrap; text-overflow: ellipsis; padding-left: 5px; padding-right: 5px;
+  }
+  .cell .chk {
+    position: absolute; top: 3px; right: 3px; width: 22px; height: 22px; border-radius: 50%;
+    background: #2f8f55; color: #fff; font-size: 14px; line-height: 22px; font-weight: 700;
+    box-shadow: 0 1px 3px rgba(0,0,0,.4);
+  }
+  .cell .sf { position: absolute; top: 3px; left: 4px; font-size: 18px; filter: drop-shadow(0 1px 2px rgba(0,0,0,.5)); }
+  .cell.inline { border-color: var(--gold); box-shadow: 0 0 0 3px var(--gold); z-index: 1; }
+
+  .actions { display: flex; gap: 10px; margin-top: 14px; }
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    min-height: 48px; padding: 0 16px; border-radius: 12px; border: 0; cursor: pointer;
+    font: 600 16px/1 inherit; font-family: inherit; text-decoration: none;
+    background: var(--blush); color: var(--ink); flex: 1;
+  }
+  .btn.primary { background: var(--green); color: #fff; }
+  .btn.red { background: var(--red); color: #fff; }
+  .btn.ghost { background: transparent; border: 2px solid var(--line); }
+  .btn:disabled { opacity: .6; cursor: default; }
+  .bonus { margin: 14px 0 0; padding: 10px 14px; border-radius: 12px; background: var(--blush); line-height: 1.35; font-weight: 600; }
+  .bonus strong { color: var(--red); font-weight: 800; }
+  .hint { color: #5b6a60; font-size: 13px; text-align: center; margin: 12px 4px 0; }
+
+  dialog {
+    font-family: inherit; border: 0; border-radius: 18px; padding: 16px; width: min(94vw, 460px); max-height: 92vh;
+    background: var(--cream); color: var(--ink); overflow: auto;
+  }
+  dialog::backdrop { background: rgba(0,0,0,.55); }
+  .dlg-head { display: flex; gap: 8px; align-items: center; margin-bottom: 12px; }
+  .dlg-head h2 { margin: 0; font-size: 20px; flex: 1; }
+  input[type=text], select {
+    font: inherit; font-size: 16px; padding: 10px 12px; border-radius: 10px;
+    border: 2px solid var(--line); background: #fff; color: var(--ink); min-width: 0; width: 100%;
+  }
+  #cEmoji { width: 64px; text-align: center; font-size: 24px; padding: 6px; flex: none; }
+  .icon { width: 40px; height: 40px; border-radius: 50%; border: 0; background: #eadfc7; font-size: 18px; cursor: pointer; flex: none; }
+  .photo-box {
+    aspect-ratio: 4 / 3; border-radius: 12px; background: #eadfc7; margin-bottom: 10px;
+    display: flex; align-items: center; justify-content: center; color: #8a7760; overflow: hidden;
+  }
+  .photo-box img { width: 100%; height: 100%; object-fit: contain; background: #000; }
+  .stack > * + * { margin-top: 10px; }
+  .row { display: flex; gap: 10px; }
+  .vh { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+  label.field { display: block; font-size: 13px; font-weight: 600; margin-bottom: 4px; }
+  .toggle.on { background: #2f8f55; color: #fff; }
+  small.muted { color: #8a7760; display: block; font-size: 13px; }
+
+  #toast {
+    position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translate(-50%, 30px);
+    background: #222; color: #fff; padding: 12px 18px; border-radius: 24px; font-weight: 600;
+    opacity: 0; pointer-events: none; transition: .25s; z-index: 100; max-width: 90vw; text-align: center;
+  }
+  #toast.show { opacity: 1; transform: translate(-50%, 0); }
+  #toast.big { background: var(--red); font-size: 26px; letter-spacing: 1px; padding: 16px 26px; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1 id="hTitle">Kerstbingo</h1>
+  <p id="hSub"></p>
+  <button id="settingsBtn" type="button" aria-label="Instellingen">⚙️</button>
+</header>
+
+<main>
+  <p class="intro" style="margin:0 0 14px;text-align:center;font-weight:600;line-height:1.35">Zie je het onderweg? Duid het aan en maak er telkens een foto van. Drie op een rij? Roep <strong style="color:var(--red)">BAZINGA!</strong></p>
+  <section class="status">
+    <div class="row"><span id="sCount"></span><span id="sBingo"></span></div>
+    <div class="row" style="margin-top:4px"><span id="sBonus"></span></div>
+    <div class="bar"><i id="sBar"></i></div>
+  </section>
+
+  <div id="grid" role="grid"></div>
+
+  <div class="actions">
+    <button id="pdfBtn" class="btn primary" type="button">📄 Maak PDF</button>
+  </div>
+  <p class="bonus"><strong>Bonuspunten:</strong> een selfie met elk ding. Punten in te ruilen voor minuutjes massage.</p>
+  <p class="hint">Tik op een vakje, neem een foto en het vakje wordt afgevinkt. Je gegevens blijven op dit toestel bewaard.</p>
+</main>
+
+<!-- Vakje -->
+<dialog id="cellDlg">
+  <div class="stack">
+    <div class="dlg-head">
+      <input id="cEmoji" type="text" maxlength="4" aria-label="Emoji">
+      <input id="cText" type="text" maxlength="40" aria-label="Wat moet er op de foto?">
+      <button class="icon" id="cClose" type="button" aria-label="Sluiten">✕</button>
+    </div>
+    <div class="photo-box" id="cPhotoBox"><span>Nog geen foto</span></div>
+    <div class="row">
+      <label class="btn red" for="fileCam">📷 Foto maken</label>
+      <label class="btn" for="fileGal">🖼️ Kies foto</label>
+    </div>
+    <input class="vh" id="fileCam" type="file" accept="image/*" capture="environment">
+    <input class="vh" id="fileGal" type="file" accept="image/*">
+    <div>
+      <label class="field" for="cNote">Bijschrift (optioneel)</label>
+      <input id="cNote" type="text" maxlength="80" placeholder="Bv. bij oma thuis">
+    </div>
+    <button class="btn" id="cSelfie" type="button"></button>
+    <div class="row">
+      <button class="btn toggle" id="cToggle" type="button"></button>
+      <button class="btn ghost" id="cRemove" type="button">🗑️ Foto wissen</button>
+    </div>
+  </div>
+</dialog>
+
+<!-- Instellingen -->
+<dialog id="setDlg">
+  <div class="stack">
+    <div class="dlg-head"><h2>⚙️ Instellingen</h2><button class="icon" id="sClose" type="button" aria-label="Sluiten">✕</button></div>
+    <div><label class="field" for="setTitle">Titel</label><input id="setTitle" type="text" maxlength="40"></div>
+    <div><label class="field" for="setWho">Naam (komt op de PDF)</label><input id="setWho" type="text" maxlength="60" placeholder="Jouw naam"></div>
+    <small class="muted">Tip: tik op een vakje om de tekst en emoji aan te passen.</small>
+    <div class="row"><button class="btn" id="shuffleBtn" type="button">🔀 Husselen</button><button class="btn" id="defaultsBtn" type="button">↩️ Standaard tekst</button></div>
+    <button class="btn red" id="resetBtn" type="button">🗑️ Nieuw spel (wist alle foto's)</button>
+  </div>
+</dialog>
+
+<!-- PDF klaar -->
+<dialog id="pdfDlg">
+  <div class="stack">
+    <div class="dlg-head"><h2>📄 PDF klaar</h2><button class="icon" id="pClose" type="button" aria-label="Sluiten">✕</button></div>
+    <p id="pInfo" style="margin:0"></p>
+    <a class="btn primary" id="pDownload" download="kerstbingo.pdf">⬇️ Downloaden</a>
+    <a class="btn" id="pOpen" target="_blank" rel="noopener">👁️ Bekijken</a>
+    <button class="btn" id="pShare" type="button" hidden>📤 Delen</button>
+  </div>
+</dialog>
+
+<dialog id="confDlg">
+  <div class="stack">
+    <p id="confMsg" style="margin:0;font-weight:600;line-height:1.4"></p>
+    <div class="row"><button class="btn ghost" id="confNo" type="button">Annuleren</button><button class="btn red" id="confYes" type="button">Ja</button></div>
+  </div>
+</dialog>
+
+<div id="toast"></div>
+
+<script>
+'use strict';
+const $ = (s) => document.querySelector(s);
+
+/* ---------- Standaardinhoud ---------- */
+const DEFAULTS = [
+  ['⭐','Een ster in een raam'], ['🎄','Een kerstboom achter het raam'], ['💡','Lichtjes in een boom'],
+  ['🌿','Een kerstkrans aan een deur'], ['🎅','Een kerstman of rendier'], ['🐕','Een hond aan de leiband'],
+  ['🐦','Een vogel'], ['🚪','Een rode deur'], ['🏠','Rook uit een schoorsteen'],
+];
+const defaultCell = (i) => ({ emoji: DEFAULTS[i][0], text: DEFAULTS[i][1], done: false, photo: null, thumb: null, note: '', time: 0, selfie: false });
+
+let meta = { title: 'Kerstbingo', who: '', size: 3 };
+let cells = DEFAULTS.map((_, i) => defaultCell(i));
+let cur = -1;
+let lastLines = 0;
+
+/* ---------- Opslag (IndexedDB, met geheugen als noodoplossing) ---------- */
+const store = {
+  db: null, mem: new Map(),
+  open() {
+    return new Promise((resolve) => {
+      try {
+        const rq = indexedDB.open('kerstbingo-wandeling', 1);
+        rq.onupgradeneeded = () => rq.result.createObjectStore('kv');
+        rq.onsuccess = () => { this.db = rq.result; resolve(); };
+        rq.onerror = rq.onblocked = () => resolve();
+      } catch (e) { resolve(); }
+    });
+  },
+  get(k) {
+    if (!this.db) return Promise.resolve(this.mem.get(k));
+    return new Promise((res) => {
+      const rq = this.db.transaction('kv').objectStore('kv').get(k);
+      rq.onsuccess = () => res(rq.result);
+      rq.onerror = () => res(undefined);
+    });
+  },
+  set(k, v) {
+    if (!this.db) { this.mem.set(k, v); return Promise.resolve(); }
+    return new Promise((res) => {
+      const tx = this.db.transaction('kv', 'readwrite');
+      tx.objectStore('kv').put(v, k);
+      tx.oncomplete = () => res();
+      tx.onerror = tx.onabort = () => { toast('Opslaan is mislukt'); res(); };
+    });
+  },
+};
+const saveMeta = () => store.set('meta', meta);
+const saveCell = (i) => store.set('cell' + i, cells[i]);
+
+/* ---------- Hulpfuncties ---------- */
+let toastTimer;
+function toast(msg, big) {
+  const t = $('#toast');
+  t.textContent = msg; t.className = 'show' + (big ? ' big' : '');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { t.className = ''; }, big ? 3500 : 2200);
+}
+
+function ask(msg, yes) {
+  return new Promise((resolve) => {
+    const d = $('#confDlg'); let res = false;
+    $('#confMsg').textContent = msg; $('#confYes').textContent = yes || 'Ja';
+    $('#confYes').onclick = () => { res = true; d.close(); };
+    $('#confNo').onclick = () => d.close();
+    d.onclose = () => resolve(res);
+    d.showModal();
+  });
+}
+
+const urls = new Map();
+function url(b) { if (!b) return ''; let u = urls.get(b); if (!u) { u = URL.createObjectURL(b); urls.set(b, u); } return u; }
+function release(b) { const u = urls.get(b); if (u) { URL.revokeObjectURL(u); urls.delete(b); } }
+
+function completeLines(n) {
+  const d = (r, c) => cells[r * n + c].done;
+  const lines = [];
+  for (let r = 0; r < n; r++) { const l = []; for (let c = 0; c < n; c++) l.push(r * n + c); lines.push(l); }
+  for (let c = 0; c < n; c++) { const l = []; for (let r = 0; r < n; r++) l.push(r * n + c); lines.push(l); }
+  lines.push(Array.from({ length: n }, (_, k) => k * n + k));
+  lines.push(Array.from({ length: n }, (_, k) => k * n + (n - 1 - k)));
+  return lines.filter((l) => l.every((i) => cells[i].done));
+}
+
+/* ---------- Weergave ---------- */
+function render() {
+  const n = meta.size, total = n * n;
+  $('#hTitle').textContent = meta.title || 'Kerstbingo';
+  $('#hSub').textContent = meta.who ? 'Naam: ' + meta.who : '';
+  document.title = meta.title || 'Kerstbingo';
+
+  const lines = completeLines(n);
+  const inLine = new Set(lines.flat());
+  const grid = $('#grid');
+  grid.style.setProperty('--n', n);
+  grid.replaceChildren();
+  let doneCount = 0;
+  for (let i = 0; i < total; i++) {
+    const c = cells[i];
+    if (c.done) doneCount++;
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'cell' + (c.done ? ' done' : '') + (c.thumb ? ' has-photo' : '') + (inLine.has(i) ? ' inline' : '');
+    b.setAttribute('aria-label', c.text + (c.done ? ' (afgevinkt)' : ''));
+    if (c.thumb) b.style.backgroundImage = `url("${url(c.thumb)}")`;
+    const em = document.createElement('span'); em.className = 'em'; em.textContent = c.emoji;
+    const tx = document.createElement('span'); tx.className = 'tx'; tx.textContent = c.text;
+    b.append(em, tx);
+    if (c.thumb) { const l = document.createElement('span'); l.className = 'lbl'; l.textContent = c.emoji + ' ' + c.text; b.append(l); }
+    if (c.selfie) { const f = document.createElement('span'); f.className = 'sf'; f.textContent = '🤳'; b.append(f); }
+    if (c.done) { const k = document.createElement('span'); k.className = 'chk'; k.textContent = '✓'; b.append(k); }
+    b.addEventListener('click', () => openCell(i));
+    grid.append(b);
+  }
+  $('#sCount').textContent = `✅ ${doneCount} / ${total} gevonden`;
+  $('#sBingo').textContent = doneCount === total ? '🏆 Volle kaart! BAZINGA!' : lines.length ? `🎉 BAZINGA!${lines.length > 1 ? ' ×' + lines.length : ''}` : '';
+  const sel = cells.slice(0, total).filter((c) => c.selfie).length;
+  $('#sBonus').textContent = `🤳 ${sel} bonuspunt${sel === 1 ? '' : 'en'}`;
+  $('#sBar').style.width = (doneCount / total * 100) + '%';
+  if (lines.length > lastLines) toast(doneCount === total ? '🏆 VOLLE KAART!' : '🎉 BAZINGA!', true);
+  lastLines = lines.length;
+}
+
+/* ---------- Vakje bewerken ---------- */
+function openCell(i) { cur = i; refreshCell(); $('#cellDlg').showModal(); }
+function refreshCell() {
+  const c = cells[cur];
+  if (document.activeElement !== $('#cEmoji')) $('#cEmoji').value = c.emoji;
+  if (document.activeElement !== $('#cText')) $('#cText').value = c.text;
+  if (document.activeElement !== $('#cNote')) $('#cNote').value = c.note;
+  const box = $('#cPhotoBox');
+  if (c.photo) { const img = document.createElement('img'); img.src = url(c.photo); img.alt = c.text; box.replaceChildren(img); }
+  else { const s = document.createElement('span'); s.textContent = 'Nog geen foto'; box.replaceChildren(s); }
+  const t = $('#cToggle');
+  t.textContent = c.done ? '✅ Afgevinkt' : '⬜ Nog niet gevonden';
+  t.classList.toggle('on', c.done);
+  $('#cSelfie').textContent = c.selfie ? '🤳 Selfie gemaakt: bonuspunt ✓' : '🤳 Selfie erbij? Bonuspunt';
+  $('#cSelfie').classList.toggle('toggle', true); $('#cSelfie').classList.toggle('on', !!c.selfie);
+  $('#cRemove').hidden = !c.photo;
+}
+function closeCell() { $('#cellDlg').close(); }
+$('#cClose').addEventListener('click', closeCell);
+$('#cellDlg').addEventListener('click', (e) => { if (e.target.id === 'cellDlg') closeCell(); });
+$('#cellDlg').addEventListener('close', () => { cur = -1; });
+
+for (const [id, key] of [['#cEmoji', 'emoji'], ['#cText', 'text'], ['#cNote', 'note']]) {
+  $(id).addEventListener('input', (e) => {
+    if (cur < 0) return;
+    cells[cur][key] = e.target.value;
+    saveCell(cur); render();
+  });
+}
+$('#cToggle').addEventListener('click', () => {
+  const c = cells[cur];
+  c.done = !c.done; c.time = c.done ? (c.time || Date.now()) : 0;
+  saveCell(cur); render(); refreshCell();
+});
+$('#cSelfie').addEventListener('click', () => { const c = cells[cur]; c.selfie = !c.selfie; saveCell(cur); render(); refreshCell(); });
+$('#cRemove').addEventListener('click', () => {
+  const c = cells[cur];
+  release(c.photo); release(c.thumb);
+  c.photo = c.thumb = null; c.done = false; c.time = 0;
+  saveCell(cur); render(); refreshCell();
+});
+
+/* ---------- Foto's ---------- */
+function loadImage(blob) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => { URL.revokeObjectURL(img.src); reject(new Error('Afbeelding kon niet geladen worden')); };
+    img.src = URL.createObjectURL(blob);
+  });
+}
+function toJpeg(img, max, q) {
+  const w0 = img.naturalWidth, h0 = img.naturalHeight, s = Math.min(1, max / Math.max(w0, h0));
+  const c = document.createElement('canvas');
+  c.width = Math.round(w0 * s); c.height = Math.round(h0 * s);
+  const g = c.getContext('2d');
+  g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+  g.drawImage(img, 0, 0, c.width, c.height);
+  return new Promise((r) => c.toBlob(r, 'image/jpeg', q));
+}
+async function setPhoto(i, file) {
+  let img;
+  try { img = await loadImage(file); }
+  catch (e) { toast('Deze foto kan niet gelezen worden'); return; }
+  const photo = await toJpeg(img, 1600, 0.85);
+  const thumb = await toJpeg(img, 420, 0.8);
+  URL.revokeObjectURL(img.src);
+  const c = cells[i];
+  release(c.photo); release(c.thumb);
+  Object.assign(c, { photo, thumb, done: true, time: Date.now() });
+  await saveCell(i);
+  render();
+  if (cur === i) refreshCell();
+  toast('📸 Foto bewaard');
+}
+for (const id of ['#fileCam', '#fileGal']) {
+  $(id).addEventListener('change', (e) => {
+    const f = e.target.files[0];
+    e.target.value = '';
+    if (f && cur >= 0) setPhoto(cur, f);
+  });
+}
+
+/* ---------- Instellingen ---------- */
+$('#settingsBtn').addEventListener('click', () => {
+  $('#setTitle').value = meta.title; $('#setWho').value = meta.who;
+  $('#setDlg').showModal();
+});
+$('#sClose').addEventListener('click', () => $('#setDlg').close());
+$('#setDlg').addEventListener('click', (e) => { if (e.target.id === 'setDlg') $('#setDlg').close(); });
+$('#setTitle').addEventListener('input', (e) => { meta.title = e.target.value; saveMeta(); render(); });
+$('#setWho').addEventListener('input', (e) => { meta.who = e.target.value; saveMeta(); render(); });
+
+$('#shuffleBtn').addEventListener('click', async () => {
+  const t = meta.size ** 2;
+  if (cells.slice(0, t).some((c) => c.done) && !(await ask('Husselen verplaatst ook de reeds afgevinkte vakjes. Doorgaan?', 'Husselen'))) return;
+  const part = cells.slice(0, t);
+  for (let i = t - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [part[i], part[j]] = [part[j], part[i]]; }
+  for (let i = 0; i < t; i++) { cells[i] = part[i]; saveCell(i); }
+  lastLines = completeLines(meta.size).length;
+  render(); $('#setDlg').close();
+});
+$('#defaultsBtn').addEventListener('click', async () => {
+  if (!(await ask('Alle teksten en emoji terugzetten naar de standaardwaarden? Foto\'s blijven behouden.', 'Terugzetten'))) return;
+  cells.forEach((c, i) => { c.emoji = DEFAULTS[i][0]; c.text = DEFAULTS[i][1]; saveCell(i); });
+  render(); $('#setDlg').close();
+});
+$('#resetBtn').addEventListener('click', async () => {
+  if (!(await ask('Nieuw spel starten? Alle foto\'s en afvinkingen worden gewist.', 'Wis alles'))) return;
+  cells.forEach((c, i) => { release(c.photo); release(c.thumb); Object.assign(c, { done: false, photo: null, thumb: null, note: '', time: 0, selfie: false }); saveCell(i); });
+  lastLines = 0; render(); $('#setDlg').close();
+});
+
+/* ---------- PDF ---------- */
+const PW = 1240, PH = 1754;          // A4 op 150 dpi
+const CREAM = '#FBF8F1', RED = '#B8322A', GREEN = '#1F5C3F', GOLD = '#e8b84a', INK = '#1D2A22';
+const SERIF = 'Fredoka, ui-rounded, Nunito, system-ui, sans-serif';
+const SANS = 'Nunito, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif';
+
+function rr(g, x, y, w, h, r) {
+  g.beginPath();
+  g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r);
+  g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath();
+}
+function wrap(g, text, maxW, maxLines) {
+  const words = String(text).split(/\s+/).filter(Boolean);
+  const lines = []; let cur = '';
+  for (const w of words) {
+    const t = cur ? cur + ' ' + w : w;
+    if (g.measureText(t).width <= maxW || !cur) cur = t; else { lines.push(cur); cur = w; }
+  }
+  if (cur) lines.push(cur);
+  if (lines.length > maxLines) {
+    lines.length = maxLines;
+    let l = lines[maxLines - 1];
+    while (l.length > 1 && g.measureText(l + '…').width > maxW) l = l.slice(0, -1);
+    lines[maxLines - 1] = l + '…';
+  }
+  return lines;
+}
+function drawImg(g, img, x, y, w, h, mode, r) {
+  g.save(); rr(g, x, y, w, h, r); g.clip();
+  const iw = img.width, ih = img.height;
+  const s = mode === 'cover' ? Math.max(w / iw, h / ih) : Math.min(w / iw, h / ih);
+  const dw = iw * s, dh = ih * s;
+  if (mode === 'contain') { g.fillStyle = '#efe5d0'; g.fillRect(x, y, w, h); }
+  g.drawImage(img, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
+  g.restore();
+}
+function newPage() {
+  const c = document.createElement('canvas'); c.width = PW; c.height = PH;
+  const g = c.getContext('2d');
+  g.fillStyle = CREAM; g.fillRect(0, 0, PW, PH);
+  return { c, g };
+}
+function band(g, h, title, sub, big) {
+  const grad = g.createLinearGradient(0, 0, 0, h);
+  grad.addColorStop(0, RED); grad.addColorStop(1, '#8c1620');
+  g.fillStyle = grad; g.fillRect(0, 0, PW, h);
+  g.fillStyle = GOLD; g.fillRect(0, h, PW, 10);
+  // sneeuwvlokjes (vaste pseudo-willekeurige posities)
+  g.fillStyle = 'rgba(255,255,255,.35)';
+  for (let k = 0; k < 40; k++) { const x = (k * 337) % PW, y = (k * 151) % h; g.beginPath(); g.arc(x, y, 2 + (k % 4), 0, 7); g.fill(); }
+  g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+  g.font = `bold ${big ? 96 : 60}px ${SERIF}`;
+  g.fillText(wrap(g, title, PW - 160, 1)[0], PW / 2, big ? 125 : 80);
+  if (sub) { g.font = `${big ? 38 : 28}px ${SANS}`; g.fillStyle = 'rgba(255,255,255,.92)'; g.fillText(sub, PW / 2, big ? 185 : 112); }
+}
+function footer(g, text) {
+  g.fillStyle = '#8a7760'; g.font = `24px ${SANS}`; g.textAlign = 'center';
+  g.fillText(text, PW / 2, PH - 40);
+}
+async function bitmap(blob) {
+  if (window.createImageBitmap) { try { return await createImageBitmap(blob); } catch (e) { /* val terug */ } }
+  const img = await loadImage(blob); URL.revokeObjectURL(img.src); return img;
+}
+const jpegBytes = async (canvas) => new Uint8Array(await (await new Promise((r) => canvas.toBlob(r, 'image/jpeg', 0.9))).arrayBuffer());
+
+async function drawOverview(g, totalPages) {
+  const n = meta.size, total = n * n;
+  const done = cells.slice(0, total).filter((c) => c.done).length;
+  const lines = completeLines(n);
+  const date = new Date().toLocaleDateString('nl-BE', { day: 'numeric', month: 'long', year: 'numeric' });
+  band(g, 230, meta.title || 'Kerstbingo', [meta.who ? 'Naam: ' + meta.who : '', date].filter(Boolean).join('  ·  '), true);
+
+  g.textAlign = 'center'; g.fillStyle = GREEN; g.font = `bold 40px ${SANS}`;
+  g.fillText(`${done} van ${total} gevonden` + (lines.length ? '  ·  🎉 BAZINGA!' : ''), PW / 2, 310);
+
+  const gx = 80, gy = 350, gap = 10, size = (PW - 160 - gap * (n - 1)) / n;
+  const inLine = new Set(lines.flat());
+  for (let i = 0; i < total; i++) {
+    const c = cells[i], x = gx + (i % n) * (size + gap), y = gy + Math.floor(i / n) * (size + gap);
+    g.fillStyle = c.done ? '#e4f3e6' : '#fff'; rr(g, x, y, size, size, 16); g.fill();
+    if (c.thumb) {
+      const bm = await bitmap(c.thumb);
+      drawImg(g, bm, x, y, size, size, 'cover', 16); if (bm.close) bm.close();
+      g.save(); rr(g, x, y, size, size, 16); g.clip();
+      const lg = g.createLinearGradient(0, y + size - 60, 0, y + size);
+      lg.addColorStop(0, 'rgba(0,0,0,0)'); lg.addColorStop(1, 'rgba(0,0,0,.75)');
+      g.fillStyle = lg; g.fillRect(x, y + size - 60, size, 60); g.restore();
+      g.fillStyle = '#fff'; g.font = `bold ${Math.round(size * .12)}px ${SANS}`; g.textAlign = 'center';
+      g.fillText(wrap(g, c.emoji + ' ' + c.text, size - 16, 1)[0], x + size / 2, y + size - 12);
+    } else {
+      g.textAlign = 'center'; g.fillStyle = INK;
+      g.font = `${Math.round(size * .36)}px ${SANS}`; g.fillText(c.emoji, x + size / 2, y + size * .5);
+      g.font = `bold ${Math.round(size * .115)}px ${SANS}`;
+      const ls = wrap(g, c.text, size - 20, 2);
+      ls.forEach((l, k) => g.fillText(l, x + size / 2, y + size * .73 + k * size * .13));
+    }
+    if (c.selfie) { g.font = '40px ' + SANS; g.textAlign = 'left'; g.fillStyle = '#000'; g.fillText('🤳', x + 12, y + 50); }
+    g.lineWidth = inLine.has(i) ? 8 : 3;
+    g.strokeStyle = inLine.has(i) ? GOLD : (c.done ? '#3f9b61' : '#e3d3b5');
+    rr(g, x, y, size, size, 16); g.stroke();
+    if (c.done) {
+      g.fillStyle = '#2f8f55'; g.beginPath(); g.arc(x + size - 24, y + 24, 17, 0, 7); g.fill();
+      g.fillStyle = '#fff'; g.font = `bold 22px ${SANS}`; g.textAlign = 'center'; g.fillText('✓', x + size - 24, y + 32);
+    }
+  }
+  const photos = cells.slice(0, total).filter((c) => c.photo).length;
+  const sel = cells.slice(0, total).filter((c) => c.selfie).length;
+  g.textAlign = 'center'; g.fillStyle = RED; g.font = `bold 34px ${SANS}`;
+  g.fillText(`🤳 Bonuspunten (selfies): ${sel}`, PW / 2, gy + n * (size + gap) + 55);
+  g.fillStyle = '#6b7a70'; g.font = `30px ${SANS}`;
+  g.fillText(totalPages > 1 ? `Op de volgende ${totalPages - 1 > 1 ? totalPages - 1 + ' pagina\'s' : 'pagina'}: alle ${photos} foto's` : 'Nog geen foto\'s toegevoegd', PW / 2, gy + n * (size + gap) + 115);
+}
+async function drawPhotoPage(g, idxs, pageNo, totalPages) {
+  band(g, 130, meta.title || 'Kerstbingo', '', false);
+  const cw = 520, ch = 494, gx = (PW - 2 * cw) / 3, top = 190;
+  for (let k = 0; k < idxs.length; k++) {
+    const c = cells[idxs[k]];
+    const x = gx + (k % 2) * (cw + gx), y = top + Math.floor(k / 2) * (ch + 10);
+    const bm = await bitmap(c.photo);
+    g.save(); g.shadowColor = 'rgba(0,0,0,.18)'; g.shadowBlur = 14; g.shadowOffsetY = 4;
+    g.fillStyle = '#fff'; rr(g, x, y, cw, ch - 20, 14); g.fill(); g.restore();
+    drawImg(g, bm, x + 8, y + 8, cw - 16, 374, 'contain', 8); if (bm.close) bm.close();
+    g.textAlign = 'left'; g.fillStyle = INK; g.font = `bold 30px ${SANS}`;
+    g.fillText(wrap(g, c.emoji + ' ' + c.text + (c.selfie ? ' 🤳' : ''), cw - 32, 1)[0], x + 16, y + 424);
+    g.font = `italic 24px ${SANS}`; g.fillStyle = '#6b5a48';
+    if (c.note) g.fillText(wrap(g, c.note, cw - 32, 1)[0], x + 16, y + 452);
+    if (c.time) {
+      g.font = `20px ${SANS}`; g.fillStyle = '#9a8870'; g.textAlign = 'right';
+      g.fillText(new Date(c.time).toLocaleString('nl-BE', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }), x + cw - 16, y + 452);
+    }
+  }
+  footer(g, `${meta.title || 'Kerstbingo'}  ·  pagina ${pageNo}/${totalPages}`);
+}
+
+const hex16 = (s) => 'FEFF' + Array.from({ length: s.length }, (_, i) => s.charCodeAt(i).toString(16).padStart(4, '0')).join('');
+function buildPdf(pages, title) {
+  const enc = new TextEncoder(), parts = [], off = [];
+  let pos = 0;
+  const put = (d) => { const b = typeof d === 'string' ? enc.encode(d) : d; parts.push(b); pos += b.length; };
+  const begin = (id) => { off[id] = pos; put(`${id} 0 obj\n`); };
+  const W = (595.28).toFixed(2), H = (841.89).toFixed(2), n = pages.length;
+  put('%PDF-1.4\n'); put(new Uint8Array([0x25, 0xE2, 0xE3, 0xCF, 0xD3, 0x0A]));
+  begin(1); put('<< /Type /Catalog /Pages 2 0 R >>\nendobj\n');
+  begin(2); put(`<< /Type /Pages /Count ${n} /Kids [${pages.map((_, i) => `${4 + 3 * i} 0 R`).join(' ')}] >>\nendobj\n`);
+  begin(3); put(`<< /Title <${hex16(title)}> /Producer (Kerstbingo) >>\nendobj\n`);
+  pages.forEach((p, i) => {
+    const pg = 4 + 3 * i, ct = pg + 1, im = pg + 2;
+    begin(pg); put(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /XObject << /Im0 ${im} 0 R >> >> /Contents ${ct} 0 R >>\nendobj\n`);
+    const cs = `q ${W} 0 0 ${H} 0 0 cm /Im0 Do Q`;
+    begin(ct); put(`<< /Length ${cs.length} >>\nstream\n${cs}\nendstream\nendobj\n`);
+    begin(im); put(`<< /Type /XObject /Subtype /Image /Width ${p.w} /Height ${p.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${p.data.length} >>\nstream\n`);
+    put(p.data); put('\nendstream\nendobj\n');
+  });
+  const xref = pos, count = 3 + 3 * n + 1;
+  let x = `xref\n0 ${count}\n0000000000 65535 f \n`;
+  for (let id = 1; id < count; id++) x += String(off[id]).padStart(10, '0') + ' 00000 n \n';
+  put(x + `trailer\n<< /Size ${count} /Root 1 0 R /Info 3 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
+  return new Blob(parts, { type: 'application/pdf' });
+}
+
+let pdfUrl = null, pdfFile = null, pdfBlob = null, pdfName = '', dlCap = null;
+if (window.claude && typeof window.claude.use === 'function') window.claude.use('downloads').then((d) => { dlCap = d || null; }).catch(() => {});
+$('#pdfBtn').addEventListener('click', async () => {
+  const btn = $('#pdfBtn'), label = btn.textContent;
+  btn.disabled = true;
+  try {
+    if (document.fonts) await Promise.race([Promise.all([document.fonts.load('600 40px Fredoka'), document.fonts.load('800 30px Nunito')]), new Promise((r) => setTimeout(r, 1500))]).catch(() => {});
+    const total = meta.size ** 2;
+    const withPhoto = [...Array(total).keys()].filter((i) => cells[i].photo);
+    const nPhotoPages = Math.ceil(withPhoto.length / 6), totalPages = 1 + nPhotoPages;
+    const pages = [];
+    for (let p = 0; p < totalPages; p++) {
+      btn.textContent = `⏳ Pagina ${p + 1}/${totalPages}…`;
+      await new Promise((r) => setTimeout(r, 30)); // laat de knop verversen
+      const { c, g } = newPage();
+      if (p === 0) { await drawOverview(g, totalPages); footer(g, `${meta.title || 'Kerstbingo'}  ·  pagina 1/${totalPages}`); }
+      else await drawPhotoPage(g, withPhoto.slice((p - 1) * 6, p * 6), p + 1, totalPages);
+      pages.push({ data: await jpegBytes(c), w: PW, h: PH });
+      c.width = c.height = 0;
+    }
+    const blob = buildPdf(pages, meta.title || 'Kerstbingo');
+    const name = (meta.title || 'kerstbingo').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '.pdf';
+    if (pdfUrl) URL.revokeObjectURL(pdfUrl);
+    pdfUrl = URL.createObjectURL(blob);
+    pdfFile = new File([blob], name, { type: 'application/pdf' });
+    pdfBlob = blob; pdfName = name;
+    $('#pDownload').href = pdfUrl; $('#pDownload').download = name;
+    $('#pOpen').href = pdfUrl; $('#pOpen').hidden = !!dlCap;
+    $('#pInfo').textContent = `${totalPages} pagina${totalPages > 1 ? "'s" : ''} · ${(blob.size / 1048576).toFixed(1)} MB`;
+    $('#pShare').hidden = !!dlCap || !(navigator.canShare && navigator.canShare({ files: [pdfFile] }));
+    $('#pdfDlg').showModal();
+  } catch (e) {
+    console.error(e); toast('PDF maken is mislukt: ' + e.message);
+  } finally { btn.disabled = false; btn.textContent = label; }
+});
+$('#pShare').addEventListener('click', async () => {
+  try { await navigator.share({ files: [pdfFile], title: meta.title }); } catch (e) { /* geannuleerd */ }
+});
+$('#pDownload').addEventListener('click', async (e) => {
+  if (!dlCap || !pdfBlob) return;                       // gewone browser: normale download
+  e.preventDefault();
+  try { await dlCap.save({ filename: pdfName, data: pdfBlob }); }
+  catch (err1) {
+    try { await dlCap.save({ filename: pdfName, data: new Uint8Array(await pdfBlob.arrayBuffer()) }); }
+    catch (err2) { toast('De PDF is niet opgeslagen'); }
+  }
+});
+$('#pClose').addEventListener('click', () => $('#pdfDlg').close());
+$('#pdfDlg').addEventListener('click', (e) => { if (e.target.id === 'pdfDlg') $('#pdfDlg').close(); });
+
+/* ---------- Start ---------- */
+if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+}
+(async function init() {
+  await store.open();
+  if (!store.db) toast('Opslaan op dit toestel lukt niet: sluit de pagina niet af');
+  else if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
+  const m = await store.get('meta');
+  if (m) meta = { ...meta, ...m };
+  for (let i = 0; i < cells.length; i++) {
+    const c = await store.get('cell' + i);
+    if (c) cells[i] = { ...defaultCell(i), ...c };
+  }
+  lastLines = completeLines(meta.size).length;
+  render();
+})();
+</script>
+</body>
+</html>
